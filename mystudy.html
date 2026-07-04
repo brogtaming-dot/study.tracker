@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusFlow - Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Inter', sans-serif; }
+
+:root {
+    --bg: #f7f8fa;
+    --sidebar: #ffffff;
+    --card: #ffffff;
+    --text: #1a1d29;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --primary-light: #eef2ff;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+[data-theme="dark"] {
+    --bg: #0f1117;
+    --sidebar: #1a1d29;
+    --card: #1a1d29;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --border: #2d3142;
+    --primary-light: #312e81;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: 250px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 24px 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+}
+
+.logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+}
+
+.logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    transition: all 0.2s;
+}
+
+.nav-item:hover {
+    background: var(--bg);
+    color: var(--text);
+}
+
+.nav-item.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.nav-icon { font-size: 18px; }
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.theme-toggle:hover { background: var(--bg); }
+
+/* ===== MAIN CONTENT ===== */
+.main {
+    margin-left: 250px;
+    flex: 1;
+    padding: 32px 40px;
+    max-width: 100%;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.page-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.page-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.quote-bar {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-style: italic;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* ===== VIEW SWITCHING ===== */
+.view { display: none; }
+.view.active { display: block; animation: fadeIn 0.3s; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== STATS CARDS ===== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s;
+}
+
+.stat-card:hover { transform: translateY(-2px); }
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.stat-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.stat-change {
+    font-size: 12px;
+    color: var(--success);
+    margin-top: 4px;
+    font-weight: 500;
+}
+
+/* ===== CONTENT GRID ===== */
+.grid-2 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; padding: 20px; }
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+/* ===== POMODORO TIMER ===== */
+.pomodoro-container {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.pomodoro-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.pomodoro-tab {
+    padding: 8px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.2s;
+}
+
+.pomodoro-tab.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.timer-display {
+    font-size: 72px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    margin: 20px 0;
+    letter-spacing: -2px;
+}
+
+.timer-controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover { background: var(--primary-hover); }
+
+.btn-secondary {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.btn-secondary:hover { background: var(--border); }
+
+.btn-danger {
+    background: transparent;
+    color: var(--danger);
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-danger:hover { background: rgba(239, 68, 68, 0.1); }
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-icon {
+    width: 32px; height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--text-muted);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+}
+
+.btn-icon:hover { background: var(--border); color: var(--text); }
+
+/* ===== FORMS ===== */
+input, textarea, select {
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+}
+
+input:focus, textarea:focus, select:focus {
+    border-color: var(--primary);
+    background: var(--card);
+}
+
+.form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.form-row > * { flex: 1; min-width: 120px; }
+
+textarea { resize: vertical; min-height: 70px; }
+
+/* ===== TASK ITEMS ===== */
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border-radius: 8px;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+}
+
+.task-item:hover { background: var(--border); }
+
+.task-item.priority-high { border-left-color: var(--danger); }
+.task-item.priority-medium { border-left-color: var(--warning); }
+.task-item.priority-low { border-left-color: var(--success); }
+
+.task-item.completed {
+    opacity: 0.5;
+}
+
+.task-item.completed .task-text {
+    text-decoration: line-through;
+}
+
+input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    background: var(--card);
+    flex-shrink: 0;
+    padding: 0;
+}
+
+input[type="checkbox"]:checked {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    color: white;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.task-content { flex: 1; }
+
+.task-text {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 500;
+}
+
+.task-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.tag {
+    padding: 2px 8px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ===== SUBJECT PILLS ===== */
+.subject-pill {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+}
+
+/* ===== EMPTY STATE ===== */
+.empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.3;
+}
+
+/* ===== EXAM CARDS ===== */
+.exam-card {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+}
+
+.exam-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 12px;
+}
+
+.exam-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.exam-date {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.exam-days-left {
+    background: var(--danger);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.exam-days-left.safe { background: var(--success); }
+.exam-days-left.warn { background: var(--warning); }
+
+.syllabus-box {
+    background: var(--card);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 10px 0;
+    white-space: pre-wrap;
+    line-height: 1.5;
+    border: 1px solid var(--border);
+}
+
+.progress-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), #8b5cf6);
+    transition: width 0.3s;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: var(--primary);
+    padding: 0;
+    background: transparent;
+    border: none;
+}
+
+/* ===== CHART CONTAINER ===== */
+.chart-container {
+    position: relative;
+    height: 250px;
+}
+
+/* ===== SUBJECTS ===== */
+.subject-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.subject-card {
+    padding: 16px;
+    border-radius: 10px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.subject-card:hover { transform: translateY(-2px); }
+
+.subject-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.subject-hours {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.subject-delete {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: none;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+/* ===== TOAST ===== */
+.toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--text);
+    color: var(--card);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+}
+
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ===== MOBILE MENU ===== */
+.mobile-menu-btn {
+    display: none;
+    position: fixed;
+    top: 16px; left: 16px;
+    z-index: 100;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .mobile-menu-btn { display: block; }
+    .sidebar.open { transform: translateX(0); }
+    .timer-display { font-size: 56px; }
+}
+</style>
+</head>
+<body>
+
+<button class="mobile-menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">🎯</div>
+        <div class="logo-text">FocusFlow</div>
+    </div>
+    
+    <div class="nav-item active" onclick="switchView('dashboard', this)">
+        <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="switchView('tasks', this)">
+        <span class="nav-icon">✅</span> Tasks
+    </div>
+    <div class="nav-item" onclick="switchView('pomodoro', this)">
+        <span class="nav-icon">🍅</span> Pomodoro
+    </div>
+    <div class="nav-item" onclick="switchView('exams', this)">
+        <span class="nav-icon">📝</span> Exams
+    </div>
+    <div class="nav-item" onclick="switchView('subjects', this)">
+        <span class="nav-icon">📚</span> Subjects
+    </div>
+    <div class="nav-item" onclick="switchView('analytics', this)">
+        <span class="nav-icon">📈</span> Analytics
+    </div>
+    <div class="nav-item" onclick="switchView('notes', this)">
+        <span class="nav-icon">📓</span> Quick Notes
+    </div>
+    
+    <div class="sidebar-footer">
+        <div class="theme-toggle" onclick="toggleTheme()">
+            <span>🌓 Toggle Theme</span>
+        </div>
+    </div>
+</aside>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main">
+
+<!-- ===== DASHBOARD VIEW ===== -->
+<div class="view active" id="view-dashboard">
+    <div class="page-header">
+        <div>
+            <div class="page-title" id="greeting">Good day! 👋</div>
+            <div class="page-subtitle" id="todayDate"></div>
+        </div>
+    </div>
+    
+    <div class="quote-bar">
+        <span>💡</span>
+        <span id="dailyQuote">Loading quote...</span>
+    </div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Study Streak</span>
+                <div class="stat-icon" style="background:#fef3c7;color:#f59e0b">🔥</div>
+            </div>
+            <div class="stat-value" id="statStreak">0 days</div>
+            <div class="stat-change">Keep it up!</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Today's Focus</span>
+                <div class="stat-icon" style="background:#dbeafe;color:#3b82f6">⏱️</div>
+            </div>
+            <div class="stat-value" id="statTodayHours">0h</div>
+            <div class="stat-change" id="statTodayText">Get started!</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Tasks Done</span>
+                <div class="stat-icon" style="background:#d1fae5;color:#10b981">✅</div>
+            </div>
+            <div class="stat-value" id="statTasks">0/0</div>
+            <div class="stat-change" id="statTasksText">Add tasks!</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Upcoming Exams</span>
+                <div class="stat-icon" style="background:#fee2e2;color:#ef4444">📅</div>
+            </div>
+            <div class="stat-value" id="statExams">0</div>
+            <div class="stat-change" id="statExamsText">No exams</div>
+        </div>
+    </div>
+    
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Today's Tasks</div>
+                <button class="btn btn-primary btn-sm" onclick="switchView('tasks', document.querySelectorAll('.nav-item')[1])">+ Add</button>
+            </div>
+            <div id="dashTasks" class="task-list"></div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Next Exam</div>
+            <div id="dashExam"></div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-title" style="margin-bottom:16px">Weekly Study Hours</div>
+        <div class="chart-container">
+            <canvas id="weekChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ===== TASKS VIEW ===== -->
+<div class="view" id="view-tasks">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Tasks & Goals</div>
+            <div class="page-subtitle">Manage your daily study tasks</div>
+        </div>
+    </div>
+    
+    <div class="card" style="margin-bottom:20px">
+        <div class="form-row">
+            <input type="text" id="taskInput" placeholder="Task description..." onkeypress="if(event.key==='Enter') addTask()">
+            <select id="taskSubject" style="max-width:150px"></select>
+            <select id="taskPriority" style="max-width:130px">
+                <option value="low">🟢 Low</option>
+                <option value="medium" selected>🟡 Medium</option>
+                <option value="high">🔴 High</option>
+            </select>
+            <input type="date" id="taskDate" style="max-width:170px">
+            <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+        </div>
+    </div>
+    
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📌 Active Tasks</div>
+                <span class="tag" id="activeCount">0</span>
+            </div>
+            <div id="activeTasks" class="task-list"></div>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">✨ Completed</div>
+                <button class="btn btn-danger btn-sm" onclick="clearCompleted()">Clear all</button>
+            </div>
+            <div id="completedTasks" class="task-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== POMODORO VIEW ===== -->
+<div class="view" id="view-pomodoro">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Pomodoro Timer 🍅</div>
+            <div class="page-subtitle">Focus in 25-minute intervals</div>
+        </div>
+    </div>
+    
+    <div class="grid-2">
+        <div class="card">
+            <div class="pomodoro-container">
+                <div class="pomodoro-tabs">
+                    <div class="pomodoro-tab active" onclick="setPomodoroMode('focus', 25, this)">Focus</div>
+                    <div class="pomodoro-tab" onclick="setPomodoroMode('short', 5, this)">Short Break</div>
+                    <div class="pomodoro-tab" onclick="setPomodoroMode('long', 15, this)">Long Break</div>
+                </div>
+                <select id="pomodoroSubject" style="max-width:250px;margin:0 auto;display:block"></select>
+                <div class="timer-display" id="pomodoroDisplay">25:00</div>
+                <div class="timer-controls">
+                    <button class="btn btn-primary" id="pomodoroBtn" onclick="togglePomodoro()">▶ Start</button>
+                    <button class="btn btn-secondary" onclick="resetPomodoro()">↺ Reset</button>
+                </div>
+                <div style="margin-top:20px;font-size:13px;color:var(--text-muted)">
+                    Completed today: <strong id="pomodoroCount">0</strong> sessions
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Recent Sessions</div>
+            <div id="sessionHistory"></div>
+        </div>
+    </div>
+    
+    <div class="card" style="margin-top:20px">
+        <div class="card-header">
+            <div class="card-title">📊 Log Study Session Manually</div>
+        </div>
+        <div class="form-row">
+            <select id="manualSubject" style="max-width:200px"></select>
+            <input type="number" id="manualHours" placeholder="Hours" min="0" step="0.25" style="max-width:120px">
+            <input type="date" id="manualDate" style="max-width:170px">
+            <button class="btn btn-primary" onclick="addManualSession()">Log Session</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== EXAMS VIEW ===== -->
+<div class="view" id="view-exams">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Exams & Tests 📝</div>
+            <div class="page-subtitle">Track your upcoming exams and syllabus</div>
+        </div>
+    </div>
+    
+    <div class="card" style="margin-bottom:20px">
+        <div class="form-row">
+            <input type="text" id="examName" placeholder="Exam name (e.g., Physics Midterm)">
+            <select id="examSubject" style="max-width:180px"></select>
+            <input type="date" id="examDate" style="max-width:180px">
+        </div>
+        <textarea id="examSyllabus" placeholder="Syllabus topics (one per line)..." style="margin-bottom:12px"></textarea>
+        <button class="btn btn-primary" onclick="addExam()">+ Add Exam</button>
+    </div>
+    
+    <div id="examsList"></div>
+</div>
+
+<!-- ===== SUBJECTS VIEW ===== -->
+<div class="view" id="view-subjects">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Subjects 📚</div>
+            <div class="page-subtitle">Organize your study areas</div>
+        </div>
+    </div>
+    
+    <div class="card" style="margin-bottom:20px">
+        <div class="form-row">
+            <input type="text" id="subjectInput" placeholder="Subject name (e.g., Mathematics)">
+            <input type="color" id="subjectColor" value="#6366f1" style="max-width:80px;height:44px;padding:4px">
+            <button class="btn btn-primary" onclick="addSubject()">+ Add Subject</button>
+        </div>
+    </div>
+    
+    <div class="subject-grid" id="subjectsList"></div>
+</div>
+
+<!-- ===== ANALYTICS VIEW ===== -->
+<div class="view" id="view-analytics">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Analytics 📈</div>
+            <div class="page-subtitle">Insights into your study habits</div>
+        </div>
+    </div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Total Study Hours</span>
+                <div class="stat-icon" style="background:#e0e7ff;color:#6366f1">⏰</div>
+            </div>
+            <div class="stat-value" id="totalHours">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Total Sessions</span>
+                <div class="stat-icon" style="background:#fce7f3;color:#ec4899">🎯</div>
+            </div>
+            <div class="stat-value" id="totalSessions">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-label">Avg Daily Hours</span>
+                <div class="stat-icon" style="background:#dcfce7;color:#22c55e">📊</div>
+            </div>
+            <div class="stat-value" id="avgDaily">0</div>
+        </div>
+    </div>
+    
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Hours by Subject</div>
+            <div class="chart-container">
+                <canvas id="subjectChart"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Last 7 Days</div>
+            <div class="chart-container">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== NOTES VIEW ===== -->
+<div class="view" id="view-notes">
+    <div class="page-header">
+        <div>
+            <div class="page-title">Quick Notes 📓</div>
+            <div class="page-subtitle">Jot down thoughts and important info</div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <textarea id="notesArea" placeholder="Start writing your notes here..." style="min-height:400px;font-size:15px;line-height:1.6" oninput="saveNotes()"></textarea>
+        <div style="margin-top:12px;font-size:12px;color:var(--text-muted)">
+            💾 Auto-saved <span id="saveStatus">just now</span>
+        </div>
+    </div>
+</div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA MANAGEMENT =====
+const DB = {
+    tasks: JSON.parse(localStorage.getItem('ff_tasks') || '[]'),
+    exams: JSON.parse(localStorage.getItem('ff_exams') || '[]'),
+    subjects: JSON.parse(localStorage.getItem('ff_subjects') || '[]'),
+    sessions: JSON.parse(localStorage.getItem('ff_sessions') || '[]'),
+    notes: localStorage.getItem('ff_notes') || '',
+    pomodoroCount: parseInt(localStorage.getItem('ff_pomoCount') || '0'),
+    lastPomoDate: localStorage.getItem('ff_lastPomoDate') || '',
+    streak: parseInt(localStorage.getItem('ff_streak') || '0'),
+    lastStudyDate: localStorage.getItem('ff_lastStudy') || '',
+    theme: localStorage.getItem('ff_theme') || 'light'
+};
+
+function save() {
+    localStorage.setItem('ff_tasks', JSON.stringify(DB.tasks));
+    localStorage.setItem('ff_exams', JSON.stringify(DB.exams));
+    localStorage.setItem('ff_subjects', JSON.stringify(DB.subjects));
+    localStorage.setItem('ff_sessions', JSON.stringify(DB.sessions));
+    localStorage.setItem('ff_notes', DB.notes);
+    localStorage.setItem('ff_pomoCount', DB.pomodoroCount);
+    localStorage.setItem('ff_lastPomoDate', DB.lastPomoDate);
+    localStorage.setItem('ff_streak', DB.streak);
+    localStorage.setItem('ff_lastStudy', DB.lastStudyDate);
+    localStorage.setItem('ff_theme', DB.theme);
+}
+
+// ===== INIT DEFAULTS =====
+if (DB.subjects.length === 0) {
+    DB.subjects = [
+        {id: 1, name: 'Mathematics', color: '#6366f1'},
+        {id: 2, name: 'Physics', color: '#ec4899'},
+        {id: 3, name: 'Chemistry', color: '#10b981'}
+    ];
+    save();
+}
+
+// ===== QUOTES =====
+const QUOTES = [
+    "Success is the sum of small efforts repeated day in and day out.",
+    "The expert in anything was once a beginner.",
+    "Don't watch the clock; do what it does. Keep going.",
+    "The secret of getting ahead is getting started.",
+    "Quality is not an act, it is a habit.",
+    "The beautiful thing about learning is nobody can take it away from you.",
+    "Focus is the new IQ. Distraction is the new enemy.",
+    "Small daily improvements are the key to staggering long-term results.",
+    "You don't have to be great to start, but you have to start to be great.",
+    "Discipline is choosing between what you want now and what you want most."
+];
+
+// ===== UTILITY =====
+function today() { return new Date().toISOString().split('T')[0]; }
+function formatDate(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); }
+function daysUntil(d) {
+    const diff = new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00');
+    return Math.ceil(diff / 86400000);
+}
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== VIEW SWITCHING =====
+function switchView(view, el) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    if (view === 'dashboard') renderDashboard();
+    if (view === 'analytics') renderAnalytics();
+    if (view === 'exams') renderExams();
+    document.querySelector('.sidebar').classList.remove('open');
+}
+
+// ===== THEME =====
+function toggleTheme() {
+    DB.theme = DB.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', DB.theme);
+    save();
+    if (weekChartInstance) renderDashboard();
+    if (subjectChartInstance) renderAnalytics();
+}
+document.documentElement.setAttribute('data-theme', DB.theme);
+
+// ===== SUBJECTS DROPDOWNS =====
+function updateSubjectDropdowns() {
+    const selects = ['taskSubject', 'pomodoroSubject', 'manualSubject', 'examSubject'];
+    selects.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const current = el.value;
+        el.innerHTML = '<option value="">No subject</option>' + 
+            DB.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        el.value = current;
+    });
+}
+
+function getSubject(id) {
+    return DB.subjects.find(s => s.id == id);
+}
+
+// ===== TASKS =====
+function addTask() {
+    const text = document.getElementById('taskInput').value.trim();
+    if (!text) return;
+    DB.tasks.push({
+        id: Date.now(),
+        text,
+        subject: document.getElementById('taskSubject').value,
+        priority: document.getElementById('taskPriority').value,
+        date: document.getElementById('taskDate').value || today(),
+        completed: false,
+        created: today()
+    });
+    document.getElementById('taskInput').value = '';
+    save();
+    renderTasks();
+    renderDashboard();
+    toast('✅ Task added');
+}
+
+function toggleTask(id) {
+    const t = DB.tasks.find(x => x.id === id);
+    t.completed = !t.completed;
+    if (t.completed) updateStreak();
+    save();
+    renderTasks();
+    renderDashboard();
+}
+
+function deleteTask(id) {
+    DB.tasks = DB.tasks.filter(x => x.id !== id);
+    save();
+    renderTasks();
+    renderDashboard();
+}
+
+function clearCompleted() {
+    DB.tasks = DB.tasks.filter(x => !x.completed);
+    save();
+    renderTasks();
+    toast('🗑️ Cleared completed tasks');
+}
+
+function taskItemHTML(t) {
+    const subj = getSubject(t.subject);
+    return `
+    <div class="task-item priority-${t.priority} ${t.completed?'completed':''}">
+        <input type="checkbox" ${t.completed?'checked':''} onchange="toggleTask(${t.id})">
+        <div class="task-content">
+            <div class="task-text">${escape(t.text)}</div>
+            <div class="task-meta">
+                ${subj ? `<span class="subject-pill" style="background:${subj.color}">${subj.name}</span>`:''}
+                <span>📅 ${formatDate(t.date)}</span>
+            </div>
+        </div>
+        <button class="btn-danger" onclick="deleteTask(${t.id})">✕</button>
+    </div>`;
+}
+
+function renderTasks() {
+    const active = DB.tasks.filter(t => !t.completed);
+    const done = DB.tasks.filter(t => t.completed);
+    document.getElementById('activeCount').textContent = active.length;
+    document.getElementById('activeTasks').innerHTML = active.length 
+        ? active.map(taskItemHTML).join('')
+        : '<div class="empty"><div class="empty-icon">📋</div>No active tasks</div>';
+    document.getElementById('completedTasks').innerHTML = done.length 
+        ? done.map(taskItemHTML).join('')
+        : '<div class="empty"><div class="empty-icon">✨</div>Nothing completed yet</div>';
+}
+
+// ===== POMODORO =====
+let pomoInterval = null;
+let pomoTime = 25 * 60;
+let pomoRunning = false;
+let pomoMode = 'focus';
+let pomoStartTime = 0;
+
+function setPomodoroMode(mode, mins, el) {
+    if (pomoRunning) return toast('⚠️ Stop timer first');
+    document.querySelectorAll('.pomodoro-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    pomoMode = mode;
+    pomoTime = mins * 60;
+    updatePomoDisplay();
+}
+
+function updatePomoDisplay() {
+    const m = String(Math.floor(pomoTime / 60)).padStart(2, '0');
+    const s = String(pomoTime % 60).padStart(2, '0');
+    document.getElementById('pomodoroDisplay').textContent = `${m}:${s}`;
+}
+
+function togglePomodoro() {
+    const btn = document.getElementById('pomodoroBtn');
+    if (pomoRunning) {
+        clearInterval(pomoInterval);
+        pomoRunning = false;
+        btn.textContent = '▶ Resume';
+    } else {
+        pomoRunning = true;
+        btn.textContent = '⏸ Pause';
+        pomoStartTime = pomoStartTime || Date.now();
+        pomoInterval = setInterval(() => {
+            pomoTime--;
+            updatePomoDisplay();
+            if (pomoTime <= 0) {
+                clearInterval(pomoInterval);
+                pomoRunning = false;
+                if (pomoMode === 'focus') {
+                    DB.pomodoroCount++;
+                    const subj = document.getElementById('pomodoroSubject').value;
+                    DB.sessions.push({
+                        id: Date.now(),
+                        subject: subj,
+                        hours: 25/60,
+                        date: today(),
+                        type: 'pomodoro'
+                    });
+                    updateStreak();
+                    save();
+                    toast('🎉 Pomodoro complete! Great work!');
+                    renderPomodoro();
+                } else {
+                    toast('☕ Break over!');
+                }
+                pomoStartTime = 0;
+                document.getElementById('pomodoroBtn').textContent = '▶ Start';
+                // Play beep
+                try {
+                    const audio = new AudioContext();
+                    const osc = audio.createOscillator();
+                    osc.connect(audio.destination);
+                    osc.frequency.value = 800;
+                    osc.start();
+                    setTimeout(() => osc.stop(), 300);
+                } catch(e) {}
+            }
+        }, 1000);
+    }
+}
+
+function resetPomodoro() {
+    clearInterval(pomoInterval);
+    pomoRunning = false;
+    const active = document.querySelector('.pomodoro-tab.active').textContent;
+    pomoTime = active.includes('Focus') ? 25*60 : active.includes('Short') ? 5*60 : 15*60;
+    pomoStartTime = 0;
+    updatePomoDisplay();
+    document.getElementById('pomodoroBtn').textContent = '▶ Start';
+}
+
+function renderPomodoro() {
+    // Check if new day
+    if (DB.lastPomoDate !== today()) {
+        DB.pomodoroCount = 0;
+        DB.lastPomoDate = today();
+        save();
+    }
+    document.getElementById('pomodoroCount').textContent = DB.pomodoroCount;
+    
+    const recent = DB.sessions.slice(-8).reverse();
+    document.getElementById('sessionHistory').innerHTML = recent.length ? recent.map(s => {
+        const subj = getSubject(s.subject);
+        return `<div class="task-item" style="border-left-color:${subj?subj.color:'#6366f1'}">
+            <div class="task-content">
+                <div class="task-text">${subj?subj.name:'General Study'}</div>
+                <div class="task-meta">
+                    <span>⏱️ ${(s.hours*60).toFixed(0)} min</span>
+                    <span>📅 ${formatDate(s.date)}</span>
+                    ${s.type==='pomodoro'?'<span class="tag">🍅 Pomodoro</span>':''}
+                </div>
+            </div>
+        </div>`;
+    }).join('') : '<div class="empty"><div class="empty-icon">🍅</div>No sessions yet</div>';
+}
+
+function addManualSession() {
+    const subj = document.getElementById('manualSubject').value;
+    const hours = parseFloat(document.getElementById('manualHours').value);
+    const date = document.getElementById('manualDate').value || today();
+    if (!hours || hours <= 0) return toast('⚠️ Enter valid hours');
+    DB.sessions.push({id: Date.now(), subject: subj, hours, date, type: 'manual'});
+    document.getElementById('manualHours').value = '';
+    updateStreak();
+    save();
+    renderPomodoro();
+    renderDashboard();
+    toast('✅ Session logged');
+}
+
+// ===== STREAK =====
+function updateStreak() {
+    const t = today();
+    if (DB.lastStudyDate === t) return;
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yStr = yesterday.toISOString().split('T')[0];
+    if (DB.lastStudyDate === yStr) DB.streak++;
+    else DB.streak = 1;
+    DB.lastStudyDate = t;
+    save();
+}
+
+// ===== EXAMS =====
+function addExam() {
+    const name = document.getElementById('examName').value.trim();
+    const date = document.getElementById('examDate').value;
+    const subj = document.getElementById('examSubject').value;
+    const syllabus = document.getElementById('examSyllabus').value.trim();
+    if (!name || !date) return toast('⚠️ Name and date required');
+    DB.exams.push({id: Date.now(), name, date, subject: subj, syllabus, progress: 0});
+    document.getElementById('examName').value = '';
+    document.getElementById('examSyllabus').value = '';
+    save();
+    renderExams();
+    renderDashboard();
+    toast('📝 Exam added');
+}
+
+function updateExamProgress(id, val) {
+    const e = DB.exams.find(x => x.id === id);
+    e.progress = parseInt(val);
+    save();
+    document.getElementById(`ex-pct-${id}`).textContent = val + '%';
+    document.getElementById(`ex-bar-${id}`).style.width = val + '%';
+}
+
+function deleteExam(id) {
+    if (!confirm('Delete this exam?')) return;
+    DB.exams = DB.exams.filter(x => x.id !== id);
+    save();
+    renderExams();
+    renderDashboard();
+}
+
+function renderExams() {
+    const sorted = [...DB.exams].sort((a,b) => new Date(a.date) - new Date(b.date));
+    document.getElementById('examsList').innerHTML = sorted.length ? sorted.map(e => {
+        const days = daysUntil(e.date);
+        const subj = getSubject(e.subject);
+        const cls = days < 0 ? 'safe' : days <= 3 ? '' : days <= 7 ? 'warn' : 'safe';
+        return `
+        <div class="card" style="margin-bottom:16px">
+            <div class="exam-header">
+                <div>
+                    <div class="exam-title">${escape(e.name)}</div>
+                    <div class="exam-date">
+                        ${subj?`<span class="subject-pill" style="background:${subj.color}">${subj.name}</span> `:''}
+                        📅 ${formatDate(e.date)}
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <span class="exam-days-left ${cls}">
+                        ${days < 0 ? 'Past' : days === 0 ? 'Today!' : days + ' days'}
+                    </span>
+                    <button class="btn-danger" onclick="deleteExam(${e.id})">🗑️</button>
+                </div>
+            </div>
+            ${e.syllabus ? `<div class="syllabus-box"><strong>📚 Syllabus:</strong><br>${escape(e.syllabus)}</div>`:''}
+            <div class="progress-info">
+                <span>Preparation Progress</span>
+                <span id="ex-pct-${e.id}">${e.progress}%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="ex-bar-${e.id}" style="width:${e.progress}%"></div>
+            </div>
+            <input type="range" min="0" max="100" value="${e.progress}" oninput="updateExamProgress(${e.id}, this.value)">
+        </div>`;
+    }).join('') : '<div class="card"><div class="empty"><div class="empty-icon">📝</div>No exams scheduled. Add one above!</div></div>';
+}
+
+// ===== SUBJECTS =====
+function addSubject() {
+    const name = document.getElementById('subjectInput').value.trim();
+    const color = document.getElementById('subjectColor').value;
+    if (!name) return;
+    DB.subjects.push({id: Date.now(), name, color});
+    document.getElementById('subjectInput').value = '';
+    save();
+    renderSubjects();
+    updateSubjectDropdowns();
+    toast('📚 Subject added');
+}
+
+function deleteSubject(id) {
+    if (!confirm('Delete this subject? Related items will keep working.')) return;
+    DB.subjects = DB.subjects.filter(x => x.id !== id);
+    save();
+    renderSubjects();
+    updateSubjectDropdowns();
+}
+
+function renderSubjects() {
+    document.getElementById('subjectsList').innerHTML = DB.subjects.length ? DB.subjects.map(s => {
+        const hours = DB.sessions.filter(x => x.subject == s.id).reduce((a,b) => a+b.hours, 0);
+        return `<div class="subject-card" style="background:linear-gradient(135deg,${s.color},${s.color}dd)">
+            <button class="subject-delete" onclick="deleteSubject(${s.id})">✕</button>
+            <div class="subject-name">${escape(s.name)}</div>
+            <div class="subject-hours">⏱️ ${hours.toFixed(1)} hours studied</div>
+        </div>`;
+    }).join('') : '<div class="empty"><div class="empty-icon">📚</div>No subjects yet</div>';
+}
+
+// ===== NOTES =====
+let saveTimeout;
+function saveNotes() {
+    DB.notes = document.getElementById('notesArea').value;
+    clearTimeout(saveTimeout);
+    document.getElementById('saveStatus').textContent = 'saving...';
+    saveTimeout = setTimeout(() => {
+        save();
+        document.getElementById('saveStatus').textContent = 'just now';
+    }, 500);
+}
+
+// ===== DASHBOARD =====
+let weekChartInstance = null;
+function renderDashboard() {
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greeting').textContent = `${greet}! 👋`;
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+    document.getElementById('dailyQuote').textContent = QUOTES[new Date().getDate() % QUOTES.length];
+    
+    // Stats
+    const t = today();
+    const todayHours = DB.sessions.filter(x => x.date === t).reduce((a,b) => a+b.hours, 0);
+    document.getElementById('statTodayHours').textContent = todayHours.toFixed(1) + 'h';
+    document.getElementById('statTodayText').textContent = todayHours > 2 ? 'Great job!' : 'Keep going!';
+    
+    document.getElementById('statStreak').textContent = DB.streak + ' days';
+    
+    const totalTasks = DB.tasks.filter(x => x.date === t).length;
+    const doneTasks = DB.tasks.filter(x => x.date === t && x.completed).length;
+    document.getElementById('statTasks').textContent = `${doneTasks}/${totalTasks}`;
+    document.getElementById('statTasksText').textContent = totalTasks ? Math.round(doneTasks/totalTasks*100)+'% done' : 'No tasks today';
+    
+    document.getElementById('statExams').textContent = DB.exams.filter(x => daysUntil(x.date) >= 0).length;
+    const nextExam = [...DB.exams].filter(x => daysUntil(x.date) >= 0).sort((a,b) => new Date(a.date) - new Date(b.date))[0];
+    document.getElementById('statExamsText').textContent = nextExam ? `Next: ${daysUntil(nextExam.date)}d` : 'None scheduled';
+    
+    // Today's tasks
+    const todayTasks = DB.tasks.filter(x => x.date === t && !x.completed).slice(0, 5);
+    document.getElementById('dashTasks').innerHTML = todayTasks.length 
+        ? todayTasks.map(taskItemHTML).join('')
+        : '<div class="empty"><div class="empty-icon">✨</div>All caught up!</div>';
+    
+    // Next exam card
+    document.getElementById('dashExam').innerHTML = nextExam ? `
+        <div style="text-align:center;padding:10px 0">
+            <div style="font-size:32px;font-weight:800;color:var(--primary)">${daysUntil(nextExam.date)}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">days until</div>
+            <div style="font-size:16px;font-weight:600">${escape(nextExam.name)}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${formatDate(nextExam.date)}</div>
+            <div class="progress-track" style="margin-top:16px">
+                <div class="progress-fill" style="width:${nextExam.progress}%"></div>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:6px">${nextExam.progress}% prepared</div>
+        </div>
+    ` : '<div class="empty"><div class="empty-icon">📅</div>No upcoming exams</div>';
+    
+    // Weekly chart
+    if (weekChartInstance) weekChartInstance.destroy();
+    const days = [];
+    const hours = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const ds = d.toISOString().split('T')[0];
+        days.push(d.toLocaleDateString('en-US', {weekday:'short'}));
+        hours.push(DB.sessions.filter(x => x.date === ds).reduce((a,b) => a+b.hours, 0));
+    }
+    const isDark = DB.theme === 'dark';
+    weekChartInstance = new Chart(document.getElementById('weekChart'), {
+        type: 'bar',
+        data: {
+            labels: days,
+            datasets: [{
+                label: 'Hours',
+                data: hours,
+                backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { color: isDark?'#9ca3af':'#6b7280' }, grid: { color: isDark?'#2d3142':'#e5e7eb' } },
+                x: { ticks: { color: isDark?'#9ca3af':'#6b7280' }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ===== ANALYTICS =====
+let subjectChartInstance = null, dailyChartInstance = null;
+function renderAnalytics() {
+    const total = DB.sessions.reduce((a,b) => a+b.hours, 0);
+    document.getElementById('totalHours').textContent = total.toFixed(1);
+    document.getElementById('totalSessions').textContent = DB.sessions.length;
+    
+    const uniqueDays = [...new Set(DB.sessions.map(x => x.date))].length || 1;
+    document.getElementById('avgDaily').textContent = (total/uniqueDays).toFixed(1);
+    
+    // Subject pie
+    if (subjectChartInstance) subjectChartInstance.destroy();
+    const subjData = DB.subjects.map(s => ({
+        name: s.name,
+        color: s.color,
+        hours: DB.sessions.filter(x => x.subject == s.id).reduce((a,b) => a+b.hours, 0)
+    })).filter(x => x.hours > 0);
+    
+    const isDark = DB.theme === 'dark';
+    subjectChartInstance = new Chart(document.getElementById('subjectChart'), {
+        type: 'doughnut',
+        data: {
+            labels: subjData.map(x => x.name),
+            datasets: [{
+                data: subjData.map(x => x.hours),
+                backgroundColor: subjData.map(x => x.color)
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: isDark?'#f3f4f6':'#1a1d29' } } }
+        }
+    });
+    
+    // Daily line
+    if (dailyChartInstance) dailyChartInstance.destroy();
+    const days = [], hours = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const ds = d.toISOString().split('T')[0];
+        days.push(d.toLocaleDateString('en-US', {month:'short', day:'numeric'}));
+        hours.push(DB.sessions.filter(x => x.date === ds).reduce((a,b) => a+b.hours, 0));
+    }
+    dailyChartInstance = new Chart(document.getElementById('dailyChart'), {
+        type: 'line',
+        data: {
+            labels: days,
+            datasets: [{
+                label: 'Hours',
+                data: hours,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { color: isDark?'#9ca3af':'#6b7280' }, grid: { color: isDark?'#2d3142':'#e5e7eb' } },
+                x: { ticks: { color: isDark?'#9ca3af':'#6b7280' }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+function escape(str) {
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ===== INIT =====
+document.getElementById('taskDate').value = today();
+document.getElementById('examDate').value = today();
+document.getElementById('manualDate').value = today();
+document.getElementById('notesArea').value = DB.notes;
+updateSubjectDropdowns();
+renderTasks();
+renderPomodoro();
+renderExams();
+renderSubjects();
+renderDashboard();
+</script>
+</body>
+</html>
